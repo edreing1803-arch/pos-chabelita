@@ -38,6 +38,35 @@
   .estado.offline { background: #e74c3c; }
 
   .buscador { display: flex; gap: 8px; }
+  .btn-vista { flex: none; padding: 0 14px; border-radius: 10px; border: none; background: rgba(255,255,255,0.12); color: #fff;
+    font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  /* 🆕 Vista de lista: sin imágenes; código, nombre, existencia y precios */
+  .productos.lista { display: flex; flex-direction: column; gap: 4px; }
+  .fila-prod, .fila-enc { display: grid; grid-template-columns: 110px minmax(160px, 1fr) 90px repeat(4, 82px); gap: 8px;
+    align-items: center; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+  .fila-enc { position: sticky; top: 0; z-index: 2; background: var(--panel); color: #aaa; font-size: 11px; font-weight: 800;
+    text-transform: uppercase; }
+  .fila-prod { background: rgba(255,255,255,0.06); cursor: pointer; }
+  .fila-prod:hover { background: rgba(var(--acento-rgb), .18); }
+  .fila-prod .cod { color: #aaa; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila-prod .nom { font-weight: 700; }
+  .fila-prod .nom small { display: block; color: #c39bd3; font-weight: 600; font-size: 11px; }
+  .fila-prod .exi { text-align: right; font-weight: 800; color: #2ecc71; }
+  .fila-prod .exi.cero { color: #e74c3c; }
+  .fila-prod .pr { text-align: right; font-weight: 700; }
+  .fila-prod .pr small { display: block; color: #999; font-size: 10px; font-weight: 600; }
+  .fila-prod .pr.vacio { color: #555; }
+  .fila-enc .der { text-align: right; }
+  @media (max-width: 900px) {
+    .fila-enc { display: none; }
+    .fila-prod { grid-template-columns: 1fr auto; grid-template-areas: "nom exi" "cod cod" "precios precios"; gap: 2px 8px; }
+    .fila-prod .nom { grid-area: nom; } .fila-prod .exi { grid-area: exi; } .fila-prod .cod { grid-area: cod; }
+    .fila-prod .precios { grid-area: precios; display: flex; gap: 12px; flex-wrap: wrap; }
+    .fila-prod .pr { text-align: left; }
+    .fila-prod .pr.vacio { display: none; }
+  }
+  @media (min-width: 901px) { .fila-prod .precios { display: contents; } }
+  @media (max-width: 900px) { .btn-vista .txt { display: none; } .btn-vista { font-size: 18px; padding: 0 12px; } }
   .buscador input {
     flex: 1; padding: 14px 18px; border: none; border-radius: 12px;
     font-size: 16px; background: rgba(255,255,255,0.95); color: #000;
@@ -644,6 +673,7 @@ const NEGOCIO = { nombre: 'Moles Chabelita', ticket: 'MOLES CHABELITA', logo: 'l
     
     <div class="buscador">
       <input type="text" id="buscador" placeholder="🔍 Buscar por ID o nombre..." autocomplete="off">
+      <button class="btn-vista" id="btnVista" onclick="cambiarVista()" title="Cambiar vista de productos">☰ Lista</button>
     </div>
     
     <div class="filtros" id="filtros"></div>
@@ -690,52 +720,54 @@ const NEGOCIO = { nombre: 'Moles Chabelita', ticket: 'MOLES CHABELITA', logo: 'l
       </div>
     </div>
   </div>
+
+  <!-- ============ PANEL DE VALE (salida / entrada de mercancía) ============ -->
+  <div class="ticket-panel vale-panel oculto" id="valePanel">
+    <div class="ticket-header">
+      <div>
+        <h2>📦 Vale de mercancía</h2>
+        <span class="folio" id="folioVale">---</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-sec" onclick="abrirModuloEtiquetas()" title="Etiquetas de producción">🏷️</button>
+        <button class="btn-sec" onclick="abrirHistVales()" title="Vales anteriores">📋</button>
+        <button class="btn-sec cerrar-ticket" onclick="cerrarTicket()" style="display:none;">✕</button>
+      </div>
+    </div>
+    <div class="vale-form">
+      <div class="tipo-toggle">
+        <button type="button" data-tipo="salida" class="activo" onclick="setTipoVale('salida')">⬆️ Salida</button>
+        <button type="button" data-tipo="entrada" onclick="setTipoVale('entrada')">⬇️ Entrada</button>
+        <button type="button" data-tipo="ajuste" onclick="setTipoVale('ajuste')">🧮 Ajuste</button>
+      </div>
+      <select id="valeDestino" onchange="actualizarCamposVale()"></select>
+      <input type="text" id="valeRef" maxlength="80">
+      <input type="text" id="valePersona" maxlength="40">
+      <div class="prod-box oculto" id="prodBox">
+        <div class="titulo">🏭 Datos de producción</div>
+        <div class="prod-fila">
+          <div><label>Fecha de elaboración</label><input type="date" id="prodFecha"></div>
+          <div><label>Empaque (kg por bulto)</label>
+            <select id="prodEmpaque" onchange="cambiarEmpaqueDefecto(this.value)"></select></div>
+        </div>
+        <div><label>¿Quién lo elaboró?</label><input type="text" id="prodElaboro" list="listaElaboradores" maxlength="50" placeholder="Nombre de quien lo elaboró" oninput="validarVale()"></div>
+        <datalist id="listaElaboradores"></datalist>
+      </div>
+    </div>
+    <div class="ticket-items" id="valeItems"></div>
+    <div class="ticket-footer">
+      <textarea class="vale-obs" id="valeObs" maxlength="200" rows="1" placeholder="📝 Observaciones (opcional)"></textarea>
+      <div class="vale-resumen" id="valeResumen"></div>
+      <div class="botones">
+        <button class="btn-vale" id="btnGenerarVale" onclick="generarVale()" disabled>📄 GENERAR VALE</button>
+        <button class="btn-sec" onclick="limpiarVale(true)">🗑️ Cancelar</button>
+        <button class="btn-sec" id="btnIrVentas" onclick="cambiarModo('venta')">🛒 Ir a ventas</button>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- ============ PANEL DE VALE (salida / entrada de mercancía) ============ -->
-<div class="ticket-panel vale-panel oculto" id="valePanel">
-  <div class="ticket-header">
-    <div>
-      <h2>📦 Vale de mercancía</h2>
-      <span class="folio" id="folioVale">---</span>
-    </div>
-    <div style="display:flex; gap:6px;">
-      <button class="btn-sec" onclick="abrirModuloEtiquetas()" title="Etiquetas de producción">🏷️</button>
-      <button class="btn-sec" onclick="abrirHistVales()" title="Vales anteriores">📋</button>
-      <button class="btn-sec cerrar-ticket" onclick="cerrarTicket()" style="display:none;">✕</button>
-    </div>
-  </div>
-  <div class="vale-form">
-    <div class="tipo-toggle">
-      <button type="button" data-tipo="salida" class="activo" onclick="setTipoVale('salida')">⬆️ Salida</button>
-      <button type="button" data-tipo="entrada" onclick="setTipoVale('entrada')">⬇️ Entrada</button>
-      <button type="button" data-tipo="ajuste" onclick="setTipoVale('ajuste')">🧮 Ajuste</button>
-    </div>
-    <select id="valeDestino" onchange="actualizarCamposVale()"></select>
-    <input type="text" id="valeRef" maxlength="80">
-    <input type="text" id="valePersona" maxlength="40">
-    <div class="prod-box oculto" id="prodBox">
-      <div class="titulo">🏭 Datos de producción</div>
-      <div class="prod-fila">
-        <div><label>Fecha de elaboración</label><input type="date" id="prodFecha"></div>
-        <div><label>Empaque (kg por bulto)</label>
-          <select id="prodEmpaque" onchange="cambiarEmpaqueDefecto(this.value)"></select></div>
-      </div>
-      <div><label>¿Quién lo elaboró?</label><input type="text" id="prodElaboro" list="listaElaboradores" maxlength="50" placeholder="Nombre de quien lo elaboró" oninput="validarVale()"></div>
-      <datalist id="listaElaboradores"></datalist>
-    </div>
-  </div>
-  <div class="ticket-items" id="valeItems"></div>
-  <div class="ticket-footer">
-    <textarea class="vale-obs" id="valeObs" maxlength="200" rows="1" placeholder="📝 Observaciones (opcional)"></textarea>
-    <div class="vale-resumen" id="valeResumen"></div>
-    <div class="botones">
-      <button class="btn-vale" id="btnGenerarVale" onclick="generarVale()" disabled>📄 GENERAR VALE</button>
-      <button class="btn-sec" onclick="limpiarVale(true)">🗑️ Cancelar</button>
-      <button class="btn-sec" id="btnIrVentas" onclick="cambiarModo('venta')">🛒 Ir a ventas</button>
-    </div>
-  </div>
-</div>
+
 
 <button class="btn-flotante" id="btnFlotante" onclick="abrirTicketMovil()">🛒</button>
 
@@ -1709,10 +1741,14 @@ function renderProductos() {
   });
   
   const cont = document.getElementById('productos');
+  const enLista = vistaProductos() === 'lista';
+  cont.classList.toggle('lista', enLista);
+  document.getElementById('btnVista').innerHTML = enLista ? '▦<span class="txt"> Cuadrícula</span>' : '☰<span class="txt"> Lista</span>';
   if (lista.length === 0) {
     cont.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:#888;">Sin resultados</div>';
     return;
   }
+  if (enLista) { cont.innerHTML = filasProductos(lista); return; }
   cont.innerHTML = lista.map(p => {
     const stock = Math.round(stockPunto(p) * 1000) / 1000;
     const agotado = stock <= 0;
@@ -1732,6 +1768,35 @@ function renderProductos() {
 }
 
 document.getElementById('buscador').addEventListener('input', renderProductos);
+
+// 🆕 Vista de productos: cuadrícula (con fotos) o lista (código, nombre, existencia y precios). Se recuerda en cada dispositivo.
+function vistaProductos() { return almacen.getItem('pos_vista') || 'cuadricula'; }
+function cambiarVista() {
+  almacen.setItem('pos_vista', vistaProductos() === 'lista' ? 'cuadricula' : 'lista');
+  document.getElementById('productos').scrollTop = 0;
+  renderProductos();
+}
+function filasProductos(lista) {
+  const enc = `<div class="fila-enc"><span>Código</span><span>Producto</span><span class="der">Existencia</span>
+    <span class="der">Precio 1</span><span class="der">Precio 2</span><span class="der">Precio 3</span><span class="der">Precio 4</span></div>`;
+  return enc + lista.map(p => {
+    const stock = Math.round(stockPunto(p) * 1000) / 1000;
+    const granel = esGranel(p), u = granel ? 'kg' : 'pzas';
+    const pres = presentacionDe(p);
+    const precios = [1, 2, 3, 4].map(n => {
+      const v = valorPunto(p, 'PRECIO_' + n);
+      const m = n > 1 ? valorPunto(p, 'MAYOREO_' + n) : 0;
+      return v > 0 ? `<span class="pr">$${v.toFixed(2)}${n > 1 && m > 0 ? `<small>desde ${m} ${u}</small>` : n === 1 && granel ? '<small>por kg</small>' : ''}</span>`
+                   : '<span class="pr vacio">—</span>';
+    }).join('');
+    return `<div class="fila-prod" onclick="agregar('${p.ID}')">
+      <span class="cod">#${p.ID}</span>
+      <span class="nom">${granel ? '⚖️ ' : ''}${p.NOMBRE || ''}${pres ? `<small>📦 ${pres.nombre} ${pres.contenido}</small>` : ''}</span>
+      <span class="exi ${stock <= 0 ? 'cero' : ''}">${stock === 0 ? 'Agotado' : stock} ${stock !== 0 ? `<small style="font-weight:600;color:#999">${u}</small>` : ''}</span>
+      <span class="precios">${precios}</span>
+    </div>`;
+  }).join('');
+}
 
 // ================== CARRITO ==================
 function calcularPrecio(item) {
