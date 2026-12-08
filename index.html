@@ -489,6 +489,22 @@
   .item .cant-fija { font-weight: 700; font-size: 13px; text-align: center; min-width: 70px; }
   .vales-ticket { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .gramos-rapidos { display: flex; gap: 6px; margin-top: 6px; }
+  /* 🆕 Ajustes del ticket */
+  #modalConfigTicket { z-index: 1100; }
+  #modalConfigTicket .modal-box { max-width: 860px; }
+  .cfgt { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
+  .cfgt textarea { width: 100%; padding: 10px; border-radius: 8px; border: none; font-size: 15px; resize: vertical; font-family: inherit; }
+  .cfgt-vista { position: sticky; top: 0; text-align: center; }
+  .cfgt-vista img { width: 100%; border-radius: 8px; margin-top: 4px; box-shadow: 0 4px 18px rgba(0,0,0,.4); }
+  @media (max-width: 760px) { .cfgt { grid-template-columns: 1fr; } .cfgt-vista { position: static; } }
+  .cfgt-logo { background: rgba(255,255,255,.06); border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+  .cfgt-logo .fila-logo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .cfgt-logo .mini { width: 110px; height: 64px; background: #fff; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #999; font-size: 12px; }
+  .cfgt-logo .mini img { max-width: 100%; max-height: 100%; }
+  .cfgt-logo .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cfgt-logo .btns button, .cfgt-logo .btns label.boton { background: #34495e; color: #fff; border: none; border-radius: 6px; padding: 8px 10px; font-size: 13px; cursor: pointer; }
+  .cfgt-logo .ajustes-logo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 13px; }
+  .cfgt-logo .ajustes-logo select, .cfgt-logo .ajustes-logo input[type=range] { width: 100%; }
   /* 🆕 Cotizaciones */
   body.modo-cot .ticket-panel { box-shadow: inset 0 4px 0 #9b59b6; }
   body.modo-cot .ticket-header h2 { color: #c39bd3; }
@@ -1328,6 +1344,46 @@ const NEGOCIO = { nombre: 'Moles Chabelita', ticket: 'MOLES CHABELITA', logo: 'l
 </div>
 
 <!-- ============ AJUSTES / USUARIO ============ -->
+<div class="modal" id="modalConfigTicket">
+  <div class="modal-box ancho">
+    <h2>🧾 Encabezado y pie del ticket</h2>
+    <div class="cfgt">
+      <div class="cfgt-form">
+        <div class="campo"><label>Punto de venta</label><select id="ctPunto" onchange="cargarConfigTicket()"></select></div>
+        <div class="cfgt-logo">
+          <label style="font-size:13px;display:block;margin-bottom:6px;">Logo (sale arriba del nombre, en blanco y negro)</label>
+          <div class="fila-logo">
+            <div class="mini" id="ctLogoMini">Sin logo</div>
+            <div class="btns">
+              <label class="boton">📷 Subir imagen<input type="file" id="ctLogoArchivo" accept="image/*" style="display:none" onchange="subirLogoTicket(this)"></label>
+              <button type="button" id="ctLogoApp" onclick="logoDeLaApp()">Usar el de la app</button>
+              <button type="button" onclick="quitarLogoTicket()">🗑️ Quitar</button>
+            </div>
+          </div>
+          <div class="ajustes-logo">
+            <label>Tamaño<select id="ctLogoTam" onchange="vistaConfigTicket()"><option value="40">Chico</option><option value="60">Mediano</option><option value="80">Grande</option></select></label>
+            <label>Estilo<select id="ctLogoModo" onchange="reprocesarLogo()"><option value="linea">Logo (blanco y negro)</option><option value="foto">Foto (puntitos)</option></select></label>
+            <label>Intensidad<input type="range" id="ctLogoUmbral" min="60" max="220" value="150" oninput="reprocesarLogo()"></label>
+            <label style="display:flex;gap:6px;align-items:center;margin-top:14px;"><input type="checkbox" id="ctLogoInvertir" onchange="reprocesarLogo()"> Invertir colores</label>
+          </div>
+          <small id="ctLogoNota" style="display:block;color:#aaa;margin-top:6px;">Intensidad, estilo e invertir se ajustan al subir una imagen. Si el logo tiene fondo oscuro, usa "Invertir colores".</small>
+          <label style="font-size:13px;display:flex;gap:8px;align-items:center;margin-top:8px;"><input type="checkbox" id="ctLogoTodos"> Usar este logo en todos los puntos de venta</label>
+        </div>
+        <div class="campo"><label>Nombre del negocio (va grande arriba)</label><input type="text" id="ctNombre" maxlength="60" oninput="vistaConfigTicket()"></div>
+        <div class="campo"><label>Dirección</label><textarea id="ctDireccion" rows="2" maxlength="200" placeholder="Calle, número, colonia, ciudad" oninput="vistaConfigTicket()"></textarea></div>
+        <div class="campo"><label>Teléfono(s)</label><input type="text" id="ctTelefono" maxlength="120" placeholder="Ej. 55 1234 5678 · WhatsApp 55 8765 4321" oninput="vistaConfigTicket()"></div>
+        <div class="campo"><label>Horario</label><input type="text" id="ctHorario" maxlength="120" placeholder="Ej. Lun a Sáb 8:00 a 18:00" oninput="vistaConfigTicket()"></div>
+        <div class="campo"><label>Otros datos (opcional)</label><textarea id="ctExtra" rows="2" maxlength="200" placeholder="Ej. RFC, redes sociales, página web" oninput="vistaConfigTicket()"></textarea></div>
+        <div class="campo"><label>Pie del ticket (un renglón por línea)</label><textarea id="ctPie" rows="4" maxlength="400" placeholder="¡Gracias por su compra!&#10;Promoción: ..." oninput="vistaConfigTicket()"></textarea></div>
+        <label style="font-size:13px;display:flex;gap:8px;align-items:center;margin-bottom:10px;"><input type="checkbox" id="ctPieTodos"> Usar este pie en todos los puntos de venta</label>
+        <button class="btn-confirmar" id="btnGuardarTicket" onclick="guardarConfigTicket()">💾 Guardar</button>
+      </div>
+      <div class="cfgt-vista"><small style="color:#aaa;">Vista previa</small><img id="ctVista" alt="Vista previa del ticket"></div>
+    </div>
+    <button class="btn-cerrar" onclick="cerrarModal('modalConfigTicket')">Cerrar</button>
+  </div>
+</div>
+
 <div class="modal" id="modalAjustes">
   <div class="modal-box">
     <h2>⚙️ Ajustes</h2>
@@ -1347,7 +1403,8 @@ const NEGOCIO = { nombre: 'Moles Chabelita', ticket: 'MOLES CHABELITA', logo: 'l
       <span>Ventas guardadas antes de esta versión<br><small style="color:#888;">Aún no están en Google Sheets</small></span>
       <button class="btn-sec" onclick="subirAnteriores()">⬆️ Subir <span id="ajAnteriores">0</span></button>
     </div>
-    <button class="btn-sec" style="width:100%; margin-top:14px;" onclick="enviarPendientes(true)">☁️ Subir ahora</button>
+    <button class="btn-sec" style="width:100%; margin-top:14px;" id="btnAjTicket" onclick="abrirConfigTicket()">🧾 Ticket: encabezado y pie</button>
+    <button class="btn-sec" style="width:100%; margin-top:8px;" onclick="enviarPendientes(true)">☁️ Subir ahora</button>
     <button class="btn-imprimir" style="background:#e74c3c; color:#fff;" onclick="cerrarSesion()">🚪 Cambiar usuario / Cerrar sesión</button>
     <button class="btn-cerrar" onclick="cerrarModal('modalAjustes')">Cerrar</button>
   </div>
@@ -1402,10 +1459,22 @@ const PUNTOS_INICIALES = [
 ];
 let PUNTOS = {};        // { CODIGO: nombre }  (todos, para mostrar historial)
 let PUNTOS_INFO = {};   // { CODIGO: {nombre, ticket, lista, activo} }
+// 🆕 Logo del ticket (imagen guardada en PUNTOS). Se carga una vez y se reutiliza.
+const _logosImg = {};
+function imgLogo(url) {
+  if (!url) return null;
+  if (!_logosImg[url]) { const im = new Image(); im.src = url; _logosImg[url] = im; }
+  return _logosImg[url];
+}
+function esperarLogo(url) {
+  const im = imgLogo(url);
+  if (!im || (im.complete && im.naturalWidth)) return Promise.resolve();
+  return new Promise(res => { im.onload = im.onerror = () => res(); setTimeout(res, 2000); });
+}
 function aplicarPuntos(lista) {
   if (!Array.isArray(lista) || !lista.length) return;
   PUNTOS = {}; PUNTOS_INFO = {};
-  lista.forEach(p => { PUNTOS[p.codigo] = p.nombre; PUNTOS_INFO[p.codigo] = p; });
+  lista.forEach(p => { PUNTOS[p.codigo] = p.nombre; PUNTOS_INFO[p.codigo] = p; imgLogo(p.logo); });
   try { almacen.setItem(PUNTOS_KEY, JSON.stringify(lista)); } catch (e) {}
 }
 (function () {
@@ -1427,6 +1496,39 @@ function encabezado(ctx, texto, W, y, tamPx) {
 function nombreTicket(codigo) {
   const p = PUNTOS_INFO[codigo || obtenerPunto()];
   return (p && p.ticket) || NEGOCIO.ticket;
+}
+// 🆕 Datos del negocio abajo del nombre (dirección, teléfono, horario...). Devuelve la nueva altura.
+function lineasNegocio(codigo) {
+  const p = PUNTOS_INFO[codigo || obtenerPunto()] || {};
+  const tel = String(p.telefono || '').trim();
+  return [p.direccion, tel ? (/^(tel|cel|whats)/i.test(tel) ? tel : 'Tel. ' + tel) : '', p.horario, p.extra]
+    .filter(Boolean).join('\n').split('\n').map(t => t.trim()).filter(Boolean);
+}
+function datosNegocio(ctx, codigo, W, M, y, f, color) {
+  const lineas = lineasNegocio(codigo);
+  if (!lineas.length) return y;
+  ctx.font = Math.round(12 * f) + 'px Arial'; ctx.fillStyle = color; ctx.textAlign = 'center';
+  lineas.forEach(t => partirTexto(ctx, t, W - 2 * M).forEach(l => { ctx.fillText(l, W / 2, y); y += Math.round(16 * f); }));
+  return y + Math.round(6 * f);
+}
+// Dibuja el logo arriba y devuelve en qué altura va el nombre del negocio
+function logoNegocio(ctx, codigo, W, M, f, yNormal) {
+  const p = PUNTOS_INFO[codigo || obtenerPunto()] || {};
+  const im = imgLogo(p.logo);
+  if (!im || !im.complete || !im.naturalWidth) return yNormal;
+  let w = Math.min(W - 2 * M, W * (p.logoTam || 60) / 100);
+  let h = w * im.naturalHeight / im.naturalWidth;
+  const hMax = W * 0.45;
+  if (h > hMax) { w = w * hMax / h; h = hMax; }
+  const y0 = Math.round(16 * f);
+  ctx.drawImage(im, Math.round((W - w) / 2), y0, Math.round(w), Math.round(h));
+  return Math.round(y0 + h + 32 * f);
+}
+// Pie personalizado del punto (renglones) o null
+function pieTicket(codigo) {
+  const p = PUNTOS_INFO[codigo || obtenerPunto()] || {};
+  const l = String(p.pie || '').split('\n').map(t => t.trim()).filter(Boolean);
+  return l.length ? l : null;
 }
 // Lista de precios del punto (SV, SP...). Vacía = precio general.
 function listaPrecios() {
@@ -1481,7 +1583,8 @@ const NOMBRES_PERMISO = {
   CAMBIAR_PRECIO: 'Cambiar precios en ticket', AUTORIZAR_CREDITO: 'Dar crédito', VALES: 'Vales',
   COBRAR_VALES: 'Cobrar vales', CAMBIAR_ESCALA: 'Elegir escala de precio',
   PEDIDOS: 'Pedidos del catálogo', APROBAR_CLIENTES: 'Aprobar cuentas del catálogo',
-  SALIDAS_CAJA: 'Salidas de efectivo de la caja', COMPRAS: 'Compras y proveedores', EDITAR_PRECIOS: 'Cambiar precios de la lista'
+  SALIDAS_CAJA: 'Salidas de efectivo de la caja', COMPRAS: 'Compras y proveedores', EDITAR_PRECIOS: 'Cambiar precios de la lista',
+  AJUSTES_TICKET: 'Editar encabezado y pie del ticket'
 };
 function misPermisos() {
   if (!sesion || !sesion.usuario) return [];
@@ -2421,7 +2524,7 @@ function dibujarTicket(venta, opciones) {
   // Canvas temporal alto; al final se recorta a la altura real usada
   const tmp = document.createElement('canvas');
   tmp.width = W;
-  tmp.height = Math.round((1000 + venta.items.length * 120) * Math.max(f, 1));
+  tmp.height = Math.round((1500 + venta.items.length * 120) * Math.max(f, 1) + W * 0.5);
   const ctx = tmp.getContext('2d');
   if (bn) negritasImpresion(ctx);
   ctx.fillStyle = '#fff';
@@ -2443,12 +2546,13 @@ function dibujarTicket(venta, opciones) {
 
   if (C.barra) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 8); }
 
-  let y = Math.round(40 * f);
+  let y = logoNegocio(ctx, venta.punto, W, M, f, Math.round(40 * f));
   ctx.textAlign = 'center';
   ctx.fillStyle = C.titulo;
   ctx.font = 'bold ' + px(26 * (bn ? 0.9 : 1)) + ' Arial';
   encabezado(ctx, nombreTicket(venta.punto), W, y, Math.round(26 * (bn ? 0.9 : 1) * f));
-  y += Math.round(24 * f);
+  y += Math.round(22 * f);
+  y = datosNegocio(ctx, venta.punto, W, M, y, f, C.sub);
   ctx.font = px(13) + ' Arial';
   ctx.fillStyle = C.sub;
   ctx.textAlign = 'center';
@@ -2604,10 +2708,19 @@ function dibujarTicket(venta, opciones) {
     y += Math.round(10 * f);
     ctx.font = 'italic ' + px(14) + ' Arial'; ctx.fillStyle = C.sub;
   }
-  const gracias = venta.esCotizacion ? '¡Gracias por su preferencia!' : '¡Gracias por su compra!';
-  ajustarFuente(ctx, gracias, W - 2 * M);
-  ctx.fillText(gracias, W/2, y);
-  y += Math.round(20 * f);
+  const pie = pieTicket(venta.punto);
+  if (pie) {
+    pie.forEach((t, k) => {
+      ctx.font = (k === 0 ? 'italic ' + px(14) : px(12)) + ' Arial'; ctx.fillStyle = k === 0 ? C.sub : C.texto; ctx.textAlign = 'center';
+      partirTexto(ctx, t, W - 2 * M).forEach(l => { ctx.fillText(l, W / 2, y); y += Math.round((k === 0 ? 19 : 16) * f); });
+    });
+    y += Math.round(4 * f);
+  } else {
+    const gracias = venta.esCotizacion ? '¡Gracias por su preferencia!' : '¡Gracias por su compra!';
+    ajustarFuente(ctx, gracias, W - 2 * M);
+    ctx.fillText(gracias, W/2, y);
+    y += Math.round(20 * f);
+  }
   ctx.font = px(11) + ' Arial';
   ctx.fillStyle = C.gris;
   ajustarFuente(ctx, nombreTicket(venta.punto), W - 2 * M);
@@ -3148,6 +3261,7 @@ function abrirAjustes() {
   const anteriores = hist.filter(v => !v.pendiente && !v.sincronizada).length;
   document.getElementById('ajAnteriores').textContent = anteriores;
   document.getElementById('filaAnteriores').style.display = anteriores ? 'flex' : 'none';
+  document.getElementById('btnAjTicket').classList.toggle('oculto', !sesion);
   document.getElementById('modalAjustes').classList.add('activo');
 }
 
@@ -3532,7 +3646,7 @@ function dibujarVale(vale, opciones) {
 
   const tmp = document.createElement('canvas');
   tmp.width = W;
-  tmp.height = Math.round((1400 + vale.items.length * 140) * Math.max(f, 1));
+  tmp.height = Math.round((1400 + vale.items.length * 140) * Math.max(f, 1) + W * 0.5);
   const ctx = tmp.getContext('2d');
   if (bn) negritasImpresion(ctx);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tmp.width, tmp.height);
@@ -3544,11 +3658,12 @@ function dibujarVale(vale, opciones) {
   };
 
   if (!bn) { ctx.fillStyle = C.acento; ctx.fillRect(0, 0, W, 8); }
-  let y = sp(38);
+  let y = logoNegocio(ctx, vale.punto, W, M, f, sp(38));
   ctx.textAlign = 'center'; ctx.fillStyle = C.tit;
   ctx.font = 'bold ' + px(24 * (bn ? 0.9 : 1)) + ' Arial';
   encabezado(ctx, nombreTicket(vale.punto), W, y, Math.round(24 * (bn ? 0.9 : 1) * f));
-  y += sp(28);
+  y += sp(22);
+  y = datosNegocio(ctx, vale.punto, W, M, y, f, C.sub || '#666') + sp(6);
   // Banda con el tipo de vale
   const ajuste = vale.tipo === 'ajuste';
   const banda = ajuste ? 'AJUSTE DE INVENTARIO' : vale.puntoDestino ? 'TRASPASO DE MERCANCÍA' : vale.conexion ? 'ENVÍO DE MERCANCÍA'
@@ -4125,7 +4240,7 @@ function dibujarAbono(a, opciones) {
   const px = n => Math.round(n * f) + 'px', sp = n => Math.round(n * f);
   const C = bn ? { tit: '#000', sub: '#000', txt: '#000', acento: '#000' } : { tit: '#1a1a2e', sub: '#666', txt: '#333', acento: '#2980b9' };
   const tmp = document.createElement('canvas');
-  tmp.width = W; tmp.height = Math.round((1400 + ((a.resultado && a.resultado.aplicado) || []).length * 60) * Math.max(f, 1));
+  tmp.width = W; tmp.height = Math.round((1400 + ((a.resultado && a.resultado.aplicado) || []).length * 60) * Math.max(f, 1) + W * 0.5);
   const ctx = tmp.getContext('2d');
   if (bn) negritasImpresion(ctx);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tmp.width, tmp.height);
@@ -4135,9 +4250,10 @@ function dibujarAbono(a, opciones) {
     return filaLR(ctx, k, String(v), y, M, W - M, sp(18));
   };
   if (!bn) { ctx.fillStyle = C.acento; ctx.fillRect(0, 0, W, 8); }
-  let y = sp(38);
+  let y = logoNegocio(ctx, a.punto, W, M, f, sp(38));
   ctx.textAlign = 'center'; ctx.fillStyle = C.tit; ctx.font = 'bold ' + px(24 * (bn ? 0.9 : 1)) + ' Arial';
-  encabezado(ctx, nombreTicket(a.punto), W, y, Math.round(24 * (bn ? 0.9 : 1) * f)); y += sp(28);
+  encabezado(ctx, nombreTicket(a.punto), W, y, Math.round(24 * (bn ? 0.9 : 1) * f)); y += sp(22);
+  y = datosNegocio(ctx, a.punto, W, M, y, f, C.sub) + sp(6);
   ctx.fillStyle = bn ? '#000' : C.acento; ctx.fillRect(M * 0.7, y - sp(18), W - M * 1.4, sp(26));
   ctx.fillStyle = '#fff'; ctx.font = 'bold ' + px(16) + ' Arial'; ctx.textAlign = 'center';
   ajustarFuente(ctx, 'COMPROBANTE DE ABONO', W - M * 1.6); ctx.fillText('COMPROBANTE DE ABONO', W / 2, y); y += sp(32);
@@ -4491,6 +4607,178 @@ function agregarValesAlTicket() {
   renderTicket();
   if (window.innerWidth <= 900) document.getElementById('ticketPanel').classList.add('abierto');
   aviso(`📥 ${elegidos.length} vale(s) agregados. Revisa los precios ✏️ y cobra.`);
+}
+
+// ================== 🆕 AJUSTES DEL TICKET ==================
+// Encabezado (nombre, dirección, teléfono, horario, otros) y pie por punto de venta.
+// Se guarda en la hoja PUNTOS (permiso AJUSTES_TICKET).
+function abrirConfigTicket() {
+  const sel = document.getElementById('ctPunto');
+  sel.innerHTML = puntosActivos().map(k => `<option value="${k}">${escH(PUNTOS[k])}</option>`).join('');
+  sel.value = obtenerPunto() || puntosActivos()[0] || '';
+  cargarConfigTicket();
+  document.getElementById('modalConfigTicket').classList.add('activo');
+}
+function cargarConfigTicket() {
+  const p = PUNTOS_INFO[document.getElementById('ctPunto').value] || {};
+  document.getElementById('ctNombre').value = p.ticket || NEGOCIO.ticket;
+  document.getElementById('ctDireccion').value = p.direccion || '';
+  document.getElementById('ctTelefono').value = p.telefono || '';
+  document.getElementById('ctHorario').value = p.horario || '';
+  document.getElementById('ctExtra').value = p.extra || '';
+  document.getElementById('ctPie').value = p.pie || '';
+  document.getElementById('ctPieTodos').checked = false;
+  // logo
+  ctLogo = p.logo || ''; ctLogoCambio = false; ctLogoFuente = null;
+  document.getElementById('ctLogoTam').value = String([40, 60, 80].reduce((a, b) => Math.abs(b - (p.logoTam || 60)) < Math.abs(a - (p.logoTam || 60)) ? b : a));
+  document.getElementById('ctLogoTodos').checked = false;
+  document.getElementById('ctLogoApp').style.display = NEGOCIO.logo ? '' : 'none';
+  miniLogoTicket();
+  vistaConfigTicket();
+}
+// ---- Logo: se convierte a blanco y negro (como lo imprime la térmica), se recorta y se achica ----
+let ctLogo = '', ctLogoCambio = false, ctLogoFuente = null;
+function miniLogoTicket() {
+  document.getElementById('ctLogoMini').innerHTML = ctLogo ? `<img src="${ctLogo}" alt="Logo">` : 'Sin logo';
+}
+function procesarLogo(img, opc) {
+  const { modo = 'linea', umbral = 150, invertir = false } = opc || {};
+  let maxW = 360, maxH = 200, url = '';
+  for (let intento = 0; intento < 6; intento++) {
+    const k = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h);          // fondo transparente → blanco
+    cx.drawImage(img, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h), px = d.data;
+    const gris = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      let g = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+      gris[i] = (invertir ? 255 - g : g) + (modo === 'foto' ? 128 - umbral : 0);   // en foto, la intensidad aclara/oscurece
+    }
+    const corte = modo === 'foto' ? 128 : umbral;
+    // blanco y negro: umbral directo (logos) o tramado Floyd-Steinberg (fotos)
+    const negro = new Uint8Array(w * h);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const i = yy * w + xx, v = gris[i], n = v < corte ? 1 : 0;
+      negro[i] = n;
+      if (modo === 'foto') {
+        const err = v - (n ? 0 : 255);
+        if (xx + 1 < w) gris[i + 1] += err * 7 / 16;
+        if (yy + 1 < h) {
+          if (xx > 0) gris[i + w - 1] += err * 3 / 16;
+          gris[i + w] += err * 5 / 16;
+          if (xx + 1 < w) gris[i + w + 1] += err / 16;
+        }
+      }
+    }
+    // recortar el espacio en blanco alrededor
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (negro[yy * w + xx]) {
+      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
+    }
+    if (x1 < 0) return '';      // quedó todo blanco
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    const ox = out.getContext('2d'), od = ox.createImageData(cw, ch);
+    for (let yy = 0; yy < ch; yy++) for (let xx = 0; xx < cw; xx++) {
+      const v = negro[(yy + y0) * w + xx + x0] ? 0 : 255, j = (yy * cw + xx) * 4;
+      od.data[j] = od.data[j + 1] = od.data[j + 2] = v; od.data[j + 3] = 255;
+    }
+    ox.putImageData(od, 0, 0);
+    url = out.toDataURL('image/png');
+    if (url.length <= 40000) return url;
+    maxW = Math.round(maxW * 0.8); maxH = Math.round(maxH * 0.8);   // muy pesado: más chico
+  }
+  return url.length <= 40000 ? url : null;
+}
+function reprocesarLogo() {
+  if (!ctLogoFuente) { vistaConfigTicket(); return; }
+  const v = id => document.getElementById(id);
+  const url = procesarLogo(ctLogoFuente, { modo: v('ctLogoModo').value, umbral: +v('ctLogoUmbral').value, invertir: v('ctLogoInvertir').checked });
+  if (url === null) { alert('La imagen es muy detallada. Prueba con el estilo "Logo" o con otra imagen más sencilla.'); return; }
+  if (!url) aviso('⚠️ Con esa intensidad el logo queda en blanco; súbele la intensidad o usa "Invertir colores"');
+  ctLogo = url; ctLogoCambio = true;
+  miniLogoTicket(); vistaConfigTicket();
+}
+function cargarFuenteLogo(src, cruzado) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    if (cruzado) im.crossOrigin = 'anonymous';
+    im.onload = () => res(im); im.onerror = rej; im.src = src;
+  });
+}
+async function subirLogoTicket(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  try {
+    ctLogoFuente = await cargarFuenteLogo(url);
+    reprocesarLogo();
+  } catch (e) { alert('No se pudo abrir esa imagen. Prueba con un archivo JPG o PNG.'); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+async function logoDeLaApp() {
+  try {
+    ctLogoFuente = await cargarFuenteLogo(NEGOCIO.logo, true);
+    reprocesarLogo();
+  } catch (e) { ctLogoFuente = null; alert('No se pudo usar el logo de la app. Sube la imagen con "📷 Subir imagen".'); }
+}
+function quitarLogoTicket() {
+  ctLogo = ''; ctLogoCambio = true; ctLogoFuente = null;
+  miniLogoTicket(); vistaConfigTicket();
+}
+function datosConfigTicket() {
+  const v = id => document.getElementById(id).value;
+  return { ticket: v('ctNombre').trim(), direccion: v('ctDireccion').trim(), telefono: v('ctTelefono').trim(),
+    horario: v('ctHorario').trim(), extra: v('ctExtra').trim(), pie: v('ctPie').trim() };
+}
+let _vistaTicketT = null;
+function vistaConfigTicket() {
+  clearTimeout(_vistaTicketT);
+  _vistaTicketT = setTimeout(async () => {
+    const codigo = document.getElementById('ctPunto').value;
+    const original = PUNTOS_INFO[codigo];
+    const d = datosConfigTicket();
+    PUNTOS_INFO[codigo] = Object.assign({}, original, d, { ticket: d.ticket || NEGOCIO.ticket,
+      logo: ctLogo, logoTam: +document.getElementById('ctLogoTam').value });
+    try {
+      await esperarLogo(ctLogo);
+      const ejemplo = { folio: 'EJEMPLO-001', fecha: new Date().toISOString(), cliente: 'Público general', punto: codigo,
+        metodoPago: 'efectivo', total: 255, pagoCon: 300, cambio: 45, usuario: sesion ? sesion.usuario : { nombre: '' },
+        items: [{ ID: '1', NOMBRE: 'Producto de ejemplo', cantidad: 2, precio: 85, subtotal: 170 },
+                { ID: '2', NOMBRE: 'Otro producto a granel', granel: true, cantidad: 0.5, precio: 170, subtotal: 85 }] };
+      const blob = await dibujarTicket(ejemplo, { W: 384, bn: true });
+      const img = document.getElementById('ctVista');
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(blob);
+    } finally { PUNTOS_INFO[codigo] = original; }
+  }, 250);
+}
+async function guardarConfigTicket() {
+  const codigo = document.getElementById('ctPunto').value;
+  const d = datosConfigTicket();
+  if (!d.ticket) { alert('Escribe el nombre del negocio'); return; }
+  const aut = await requerirPermiso('AJUSTES_TICKET', 'Cambiar el encabezado y pie del ticket');
+  if (!aut) return;
+  const b = document.getElementById('btnGuardarTicket');
+  b.disabled = true; b.textContent = 'Guardando...';
+  try {
+    const logoTodos = document.getElementById('ctLogoTodos').checked;
+    const r = await apiPost({ accion: 'ajustes_ticket', token: sesion.token, punto: codigo, ...d,
+      pieATodos: document.getElementById('ctPieTodos').checked,
+      logoTam: +document.getElementById('ctLogoTam').value,
+      ...(ctLogoCambio || logoTodos ? { logo: ctLogo } : {}), logoATodos: logoTodos,
+      ...(aut.autorizacion ? { autorizacion: aut.autorizacion } : {}) });
+    if (!r.success) { alert(r.error); return; }
+    if (r.puntos) aplicarPuntos(r.puntos);
+    aviso('✅ Ticket actualizado. Así saldrán los próximos tickets de ' + (PUNTOS[codigo] || codigo));
+    cerrarModal('modalConfigTicket'); cerrarModal('modalAjustes');
+  } catch (e) {
+    alert('📵 Se necesita internet para guardar los cambios del ticket.');
+  } finally { b.disabled = false; b.textContent = '💾 Guardar'; }
 }
 
 // ================== 🆕 COTIZACIONES ==================
